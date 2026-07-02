@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>मौसम सूचना केन्द्र</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Configured exactly with Noto Sans Devanagari for clean, heavy-duty display scaling -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Authentic Apple Weather Glassmorphism Palette */
+            --apple-glass: rgba(255, 255, 255, 0.08);
+            --apple-border: rgba(255, 255, 255, 0.15);
+            --text-main: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.6);
+            --accent-color: #ffffff;
+        }
+
+        /* Fluid Typography Engine for Perfect Vector Scaling */
+        html { font-size: calc(0.55vw + 0.55vh); }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+            background-color: #0b0f19;
+            color: var(--text-main);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 2.5rem 3rem;
+            letter-spacing: -0.01em;
+            position: relative;
+        }
+
+        /* High-Performance Canvas for 4K Vector Weather Simulation */
+        #weather-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .main-wrapper {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            min-height: 0; 
+        }
+
+        /* --- HEADER BLOCK --- */
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-shrink: 0;
+            margin-bottom: 2rem;
+            padding: 0 0.5rem;
+        }
+
+        .header-left { text-align: left; }
+        .header-left h1 { font-size: 3.2rem; font-weight: 800; letter-spacing: 0.5px; text-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        .header-left p { font-size: 1.3rem; color: var(--text-muted); margin-top: 0.3rem; font-weight: 700; }
+        
+        .header-right { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: flex-end; 
+            text-align: right; 
+        }
+
+        /* Anti-Jingle Stable Structural Grid Block for Clock Elements */
+        .clock-container {
+            display: grid;
+            grid-template-columns: auto auto auto;
+            align-items: baseline;
+            font-size: 2.8rem; /* Slightly enhanced sizing since it sits on top */
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            font-variant-numeric: tabular-nums;
+            margin-bottom: 0.3rem;
+        }
+
+        .time-hm {
+            min-width: 5.5ch;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .time-seconds {
+            font-size: 1.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            min-width: 3ch;
+            text-align: left;
+            font-variant-numeric: tabular-nums;
+            margin-left: 0.1rem;
+        }
+
+        .time-style-indicator {
+            font-size: 1.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            min-width: 4ch;
+            text-align: center;
+            margin-left: 0.6rem;
+        }
+        
+        /* Stacked Date Typography Layout directly under the Clock */
+        .date-nepali { 
+            font-size: 1.4rem; 
+            color: var(--text-main); 
+            font-weight: 700;
+            line-height: 1.3;
+        }
+        .date-english { 
+            font-size: 1.1rem; 
+            color: var(--text-muted); 
+            font-weight: 500;
+            margin-top: 0.1rem;
+        }
+
+        /* --- DISPLAY GRID LAYOUT MATCHING IMAGE --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            grid-template-rows: 1.1fr 1fr;
+            gap: 2rem 2.5rem;
+            flex-grow: 1;
+            min-height: 0;
+        }
+
+        .apple-card {
+            background: var(--apple-glass);
+            backdrop-filter: blur(35px);
+            -webkit-backdrop-filter: blur(35px);
+            border: 1px solid var(--apple-border);
+            border-radius: 2rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+        }
+
+        /* --- UPPER LEFT: PRIMARY HERO DISPLAY --- */
+        .main-weather {
+            grid-column: span 6;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .main-weather-status-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .main-weather-icon {
+            font-size: 3rem;
+            color: #ffffff;
+            filter: drop-shadow(0 2px 8px rgba(0,0,0,0.15));
+        }
+
+        .condition-text { 
+            font-size: 2.4rem; 
+            color: #ffffff; 
+            font-weight: 600; 
+        }
+
+        .temp-container {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            margin: 0.5rem 0;
+        }
+
+        .temp-big { 
+            font-size: 9.5rem; 
+            font-weight: 800; 
+            line-height: 0.85; 
+            letter-spacing: -2px;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .temp-unit {
+            font-size: 3rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-left: 4px;
+            margin-top: 4px;
+        }
+
+        .feels-like-text {
+            font-size: 1.4rem; 
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            font-weight: 500;
+        }
+
+        /* --- UPPER RIGHT: 2x2 CONDITIONS PANEL --- */
+        .stats-grid-container {
+            grid-column: span 6;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 1.5rem 2rem;
+        }
+
+        .stat-card {
+            padding: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .stat-card i {
+            font-size: 2.6rem;
+            color: #ffffff;
+            width: 45px;
+            text-align: center;
+            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.1));
+        }
+
+        .stat-card .details-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-card .label {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .stat-card .value {
+            font-size: 1.9rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* --- LOWER LEFT: HORIZONTAL 7-DAY FORECAST --- */
+        .bottom-left-forecast {
+            grid-column: span 8;
+        }
+
+        .single-forecast-card {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            height: 100%;
+            padding: 2rem;
+        }
+
+        .forecast-item {
+            text-align: center;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .forecast-item:not(:last-child) {
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .forecast-item .day { 
+            font-size: 1.3rem; 
+            margin-bottom: 1rem; 
+            color: var(--text-muted); 
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .forecast-item i {
+            font-size: 2.2rem;
+            color: #ffffff;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.1));
+        }
+        
+        .forecast-item .temp { 
+            font-size: 1.8rem; 
+            font-weight: 700; 
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* --- LOWER RIGHT: EPHEMERIS / HOLIDAY CARD --- */
+        .bottom-right-station {
+            grid-column: span 4;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .info-module {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .info-module .label {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .info-module .value {
+            font-size: 1.7rem;
+            font-weight: 700;
+        }
+
+        .holiday-badge {
+            font-size: 1.3rem;
+            color: #ffffff;
+            opacity: 0.8;
+            font-weight: 700;
+            margin-top: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .celestial-row {
+            display: flex;
+            width: 100%;
+            justify-content: space-around;
+            align-items: center;
+            margin-top: 0.5rem;
+        }
+
+        .celestial-svg {
+            width: 45px;
+            height: 30px;
+            margin-bottom: 4px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+        }
+
+        .celestial-subitem {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .celestial-subitem .time-val {
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            margin-top: 2px;
+        }
+
+        .var-unit-inline {
+            font-size: 1.1rem; 
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        hr.module-divider {
+            border: none;
+            border-top: 1px solid var(--apple-border); 
+            width: 80%;
+        }
+
+        #loading {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #0b0f19; display: flex; flex-direction: column; gap: 1.5rem;
+            justify-content: center; align-items: center; font-size: 2rem; z-index: 100; color: white;
+            transition: opacity 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="weather-canvas"></canvas>
+
+    <div id="loading">
+        <i class="fa-solid fa-circle-notch fa-spin"></i>
+        <div id="loading-text">मौसम केन्द्र लोड हुँदैछ...</div>
+    </div>
+
+    <div class="main-wrapper">
+        <div class="top-header">
+            <div class="header-left">
+                <h1 id="city-name">स्थान खोजिँदैछ...</h1>
+                <p id="lat-lon">आजको तिथि: लोड हुँदैछ...</p>
+            </div>
+            <div class="header-right">
+                <!-- Clock structural block systematically prioritized on top -->
+                <div class="clock-container">
+                    <span class="time-hm" id="clock-hm">००:००</span>
+                    <span class="time-seconds" id="clock-s">:००</span>
+                    <span class="time-style-indicator" id="clock-style">बिहान</span>
+                </div>
+                <!-- Native and localized date layers sitting flush right beneath -->
+                <div class="date-nepali" id="date-nepali">--</div>
+                <div class="date-english" id="date-english">--</div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="apple-card main-weather">
+                <div class="main-weather-status-wrapper">
+                    <i class="fas fa-circle-notch fa-spin main-weather-icon" id="main-condition-icon"></i>
+                    <div class="condition-text" id="main-desc">खोजिँदैछ...</div>
+                </div>
+                <div class="temp-container">
+                    <div class="temp-big" id="main-temp">--</div>
+                    <div class="temp-unit">°सी</div>
+                </div>
+                <div class="feels-like-text" id="main-extremes">महसुस हुन्छ --°सी</div>
+            </div>
+
+            <div class="stats-grid-container">
+                <div class="apple-card stat-card">
+                    <i class="fa-solid fa-droplet"></i>
+                    <div class="details-box">
+                        <div class="label">आर्द्रता (ह्युमिडिटी)</div>
+                        <div class="value" id="val-hum">--%</div>
+                    </div>
+                </div>
+                <div class="apple-card stat-card">
+                    <i class="fa-solid fa-umbrella"></i>
+                    <div class="details-box">
+                        <div class="label">वर्षाको सम्भावना</div>
+                        <div class="value" id="val-rain">--%</div>
+                    </div>
+                </div>
+                <div class="apple-card stat-card">
+                    <i class="fa-solid fa-wind"></i>
+                    <div class="details-box">
+                        <div class="label">हावाको गति</div>
+                        <div class="value" id="val-wind">--</div>
+                    </div>
+                </div>
+                <div class="apple-card stat-card">
+                    <i class="fa-solid fa-lungs"></i>
+                    <div class="details-box">
+                        <div class="label">वायुको गुणस्तर (AQI)</div>
+                        <div class="value" id="val-air">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottom-left-forecast">
+                <div class="apple-card single-forecast-card" id="daily-list-container"></div>
+            </div>
+
+            <div class="apple-card bottom-right-station">
+                <div class="info-module" id="holiday-module" style="visibility: hidden;">
+                    <div class="label"><i class="fa-solid fa-calendar-day"></i> आगामी सरकारी बिदा</div>
+                    <div class="value" id="holiday-title">--</div>
+                    <div class="holiday-badge" id="holiday-text">-- दिन बाँकी</div>
+                </div>
+                
+                <hr class="module-divider">
+                
+                <div class="celestial-row">
+                    <div class="celestial-subitem">
+                        <svg class="celestial-svg" viewBox="0 0 100 50" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M10,45 L90,45" stroke="rgba(255,255,255,0.4)" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M25,45 C25,20 75,20 75,45" stroke="#ffffff" stroke-width="4" fill="none" stroke-dasharray="6,4"/>
+                            <circle cx="50" cy="22" r="8" fill="#ffffff"/>
+                            <line x1="50" y1="6" x2="50" y2="11" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                        <div class="info-module"><div class="label">सूर्योदय</div></div>
+                        <div class="time-val" id="val-sunrise">--:--</div>
+                    </div>
+                    
+                    <div class="celestial-subitem">
+                        <svg class="celestial-svg" viewBox="0 0 100 50" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M10,45 L90,45" stroke="rgba(255,255,255,0.4)" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M25,45 C25,20 75,20 75,45" stroke="#ffffff" stroke-width="4" fill="none"/>
+                            <circle cx="50" cy="40" r="10" fill="#ffffff"/>
+                        </svg>
+                        <div class="info-module"><div class="label">सूर्यास्त</div></div>
+                        <div class="time-val" id="val-sunset">--:--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = '5c5f6e5e8fcaa41d61c3255f3298590a'; 
+        let cityTimezoneOffset = null; 
+        
+        const iconMap = {
+            '01d': 'fa-sun', '01n': 'fa-moon', '02d': 'fa-cloud-sun', '02n': 'fa-cloud-moon',
+            '03d': 'fa-cloud', '03n': 'fa-cloud', '04d': 'fa-cloud-meatball', '04n': 'fa-cloud-meatball',
+            '09d': 'fa-cloud-showers-heavy', '09n': 'fa-cloud-showers-heavy', '10d': 'fa-cloud-sun-rain',
+            '10n': 'fa-cloud-moon-rain', '11d': 'fa-cloud-bolt', '11n': 'fa-cloud-bolt',
+            '13d': 'fa-snowflake', '13n': 'fa-snowflake', '50d': 'fa-smog', '50n': 'fa-smog'
+        };
+
+        const weatherDescTranslations = {
+            'clear sky': 'सफा आकाश', 'few clouds': 'आंशिक बादल', 'scattered clouds': 'छरिएका बादलहरू',
+            'broken clouds': 'बादलले ढाकेको', 'shower rain': 'क्षणिक वर्षा', 'rain': 'वर्षा',
+            'thunderstorm': 'चट्याङसहित वर्षा', 'snow': 'हिमपात', 'mist': 'कुहिरो', 'haze': 'तुवाँलो',
+            'fog': 'बाक्लो कुहिरो', 'overcast clouds': 'पूर्ण रूपमा बादल लागेको', 'light rain': 'हल्का वर्षा',
+            'moderate rain': 'मध्यम वर्षा', 'heavy intensity rain': 'भारी वर्षा',
+            'heavy intensity shower rain': 'भारी क्षणिक वर्षा', 'thunderstorm with rain': 'चट्याङसहित वर्षा'
+        };
+
+        const nepaliDays = ["आइतबार", "सोमबार", "मंगलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार"];
+        const englishMonths = ["जनवरी", "फेब्रुअरी", "मार्च", "अप्रिल", "मे", "जुन", "जुलाई", "अगस्ट", "सेप्टेम्बर", "अक्टोबर", "नोभेम्बर", "डिसेम्बर"];
+        const neDigits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+
+        function toNepaliDigits(num) {
+            if(num === undefined || num === null) return '--';
+            return num.toString().split('').map(ch => (ch >= '0' && ch <= '9') ? neDigits[parseInt(ch)] : ch).join('');
+        }
+
+        function getNepaliTimeStyle(hours) {
+            if (hours >= 5 && hours < 12) return 'बिहान';
+            if (hours >= 12 && hours < 16) return 'दिउँसो';
+            if (hours >= 16 && hours < 20) return 'बेलुका';
+            return 'राति';
+        }
+
+        /* High Precision English to Bikram Sambat Calendar Engine */
+        function getPreciseNepaliDate(dateObj) {
+            const nepaliMonthsBS = ["वैशाख", "जेठ", "असार", "साउन", "भदौ", "असोज", "कात्तिक", "मंसिर", "पुस", "माघ", "फागुन", "चैत"];
+            const anchorGregorian = new Date("2026-04-14T00:00:00");
+            const bsYearAnchor = 2083;
+            const bsMonthsDays = [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30];
+            
+            let timeDiff = dateObj.getTime() - anchorGregorian.getTime();
+            let daysDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+            
+            let bsYear = bsYearAnchor;
+            let bsMonthIdx = 0;
+            let bsDay = 1;
+            
+            if (daysDiff >= 0) {
+                while (daysDiff > 0) {
+                    let currentMonthDays = bsMonthsDays[bsMonthIdx];
+                    if (daysDiff >= currentMonthDays) {
+                        daysDiff -= currentMonthDays;
+                        bsMonthIdx++;
+                        if (bsMonthIdx > 11) {
+                            bsMonthIdx = 0;
+                            bsYear++;
+                        }
+                    } else {
+                        bsDay += daysDiff;
+                        daysDiff = 0;
+                    }
+                }
+            } else {
+                daysDiff = Math.abs(daysDiff);
+                bsMonthIdx = 11;
+                bsYear--;
+                while (daysDiff > 0) {
+                    let currentMonthDays = bsMonthsDays[bsMonthIdx];
+                    if (daysDiff >= currentMonthDays) {
+                        daysDiff -= currentMonthDays;
+                        bsMonthIdx--;
+                        if (bsMonthIdx < 0) {
+                            bsMonthIdx = 11;
+                            bsYear--;
+                        }
+                    } else {
+                        bsDay = currentMonthDays - daysDiff + 1;
+                        daysDiff = 0;
+                    }
+                }
+            }
+            return `${toNepaliDigits(bsDay)} ${nepaliMonthsBS[bsMonthIdx]} ${toNepaliDigits(bsYear)}, ${nepaliDays[dateObj.getDay()]}`;
+        }
+
+        const neHolidays = [
+            { name: "लोसार / नयाँ वर्ष", date: new Date("2026-01-19T00:00:00") },
+            { name: "शहीद दिवस", date: new Date("2026-01-30T00:00:00") },
+            { name: "महाशिवरात्रि", date: new Date("2026-02-15T00:00:00") },
+            { name: "नेपाली नयाँ वर्ष २०८३", date: new Date("2026-04-14T00:00:00") },
+            { name: "मजदुर दिवस / बुद्ध जयन्ती", date: new Date("2026-05-01T00:00:00") },
+            { name: "गणतन्त्र दिवस", date: new Date("2026-05-29T00:00:00") },
+            { name: "संविधान दिवस", date: new Date("2026-09-19T00:00:00") },
+            { name: "बडा दशैं (विजया दशमी)", date: new Date("2026-10-21T00:00:00") },
+            { name: "तिहार (लक्ष्मी पूजा)", date: new Date("2026-11-08T00:00:00") }
+        ];
+
+        function getTodayThithi() {
+            const thithis = ["प्रतिपदा", "द्वितीया", "तृतीया", "चतुर्थी", "पञ्चमी", "षष्ठी", "सप्तमी", "अष्टमी", "नवमी", "दशमी", "एकादशी", "द्वादशी", "त्रयोदशी", "चतुर्दशी", "पूर्णिमा/औंसी"];
+            const now = new Date();
+            let msY = now.getFullYear(); let msM = now.getMonth() + 1;
+            if (msM <= 2) { msY -= 1; msM += 12; }
+            const A = Math.floor(msY / 100); const B = Math.floor(A / 4); const C = 2 - A + B;
+            const E = Math.floor(365.25 * (msY + 4716)); const F = Math.floor(30.6001 * (msM + 1));
+            const jd = C + now.getDate() + E + F - 1524.5 + (now.getHours() + now.getMinutes()/60) / 24;
+            const daysSinceEpoch = jd - 2451550.1;
+            const lunations = daysSinceEpoch / 29.530588853;
+            const phaseValue = lunations - Math.floor(lunations); 
+
+            let idx = Math.floor(phaseValue * 30);
+            if (idx >= 15) idx -= 15;
+            const paksha = phaseValue <= 0.5 ? "शुक्ल पक्ष" : "कृष्ण पक्ष";
+            return `आजको तिथि: ${paksha}, ${thithis[idx % 15]}`;
+        }
+
+        // --- ENVIROMENT RENDERING CANVAS INFRASTRUCTURE FROM WEATHER01 ---
+        const canvas = document.getElementById('weather-canvas');
+        const ctx = canvas.getContext('2d');
+        let elements = [];
+        let weatherMode = 'clear'; 
+        let sunAngle = 0;
+        let nightStars = [];
+
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+            ctx.scale(dpr, dpr);
+            initWeatherElements();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function initWeatherElements() {
+            elements = [];
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            
+            nightStars = [];
+            for (let i = 0; i < 200; i++) {
+                nightStars.push({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.2, alpha: Math.random() });
+            }
+
+            if (weatherMode === 'rain' || weatherMode === 'thunderstorm') {
+                for (let i = 0; i < 220; i++) {
+                    elements.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        length: Math.random() * 25 + 20,
+                        speed: Math.random() * 18 + 14,
+                        weight: Math.random() * 1.2 + 0.6
+                    });
+                }
+            } else if (weatherMode === 'snow') {
+                for (let i = 0; i < 150; i++) {
+                    elements.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        radius: Math.random() * 3.5 + 1,
+                        drift: Math.random() * 10,
+                        speed: Math.random() * 1.2 + 0.6
+                    });
+                }
+            } else if (weatherMode === 'clouds') {
+                for (let i = 0; i < 12; i++) {
+                    elements.push({
+                        x: Math.random() * (w + 400) - 200,
+                        y: Math.random() * (h * 0.5),
+                        radius: Math.random() * 160 + 100,
+                        speed: Math.random() * 0.18 + 0.05,
+                        opacity: Math.random() * 0.07 + 0.03
+                    });
+                }
+            } else if (weatherMode === 'clear') {
+                for (let i = 0; i < 40; i++) {
+                    elements.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        radius: Math.random() * 4 + 2,
+                        speed: Math.random() * 0.3 + 0.1,
+                        alpha: Math.random() * 0.3 + 0.1
+                    });
+                }
+            }
+        }
+
+        function drawBackgroundSky(w, h, isNight) {
+            let skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+            
+            if (isNight) {
+                skyGrad.addColorStop(0, '#060913');
+                skyGrad.addColorStop(1, '#111726');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, w, h);
+                
+                nightStars.forEach(s => {
+                    s.alpha += (Math.random() - 0.5) * 0.04;
+                    if (s.alpha < 0) s.alpha = 0;
+                    if (s.alpha > 1) s.alpha = 1;
+                    ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                return;
+            }
+
+            if (weatherMode === 'clear') {
+                skyGrad.addColorStop(0, '#3a88e9');
+                skyGrad.addColorStop(0.6, '#5ea4ff');
+                skyGrad.addColorStop(1, '#a1caff');
+            } else if (weatherMode === 'clouds') {
+                skyGrad.addColorStop(0, '#576c89');
+                skyGrad.addColorStop(1, '#8fa0b8');
+            } else if (weatherMode === 'rain' || weatherMode === 'thunderstorm') {
+                skyGrad.addColorStop(0, '#2b3644');
+                skyGrad.addColorStop(1, '#465366');
+            } else if (weatherMode === 'snow') {
+                skyGrad.addColorStop(0, '#75889b');
+                skyGrad.addColorStop(1, '#b4c3d2');
+            }
+            
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            if (weatherMode === 'clear') {
+                sunAngle += 0.001;
+                let sunX = w * 0.75 + Math.sin(sunAngle) * 20;
+                let sunY = h * 0.25 + Math.cos(sunAngle) * 10;
+                
+                let sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 280);
+                sunGlow.addColorStop(0, 'rgba(255, 255, 240, 1)');
+                sunGlow.addColorStop(0.1, 'rgba(255, 253, 210, 0.8)');
+                sunGlow.addColorStop(0.4, 'rgba(255, 255, 255, 0.2)');
+                sunGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                
+                ctx.fillStyle = sunGlow;
+                ctx.beginPath();
+                ctx.arc(sunX, sunY, 280, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function animateWeather() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const timeNow = Math.floor(Date.now() / 1000);
+            
+            let isNight = false;
+            if (window.currentSunriseTime && window.currentSunsetTime) {
+                isNight = timeNow < window.currentSunriseTime || timeNow > window.currentSunsetTime;
+            }
+
+            drawBackgroundSky(w, h, isNight);
+
+            if (weatherMode === 'rain' || weatherMode === 'thunderstorm') {
+                ctx.strokeStyle = 'rgba(174, 201, 226, 0.45)';
+                ctx.lineCap = 'round';
+                elements.forEach(p => {
+                    ctx.lineWidth = p.weight;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p.x + (p.speed * 0.04), p.y + p.length);
+                    ctx.stroke();
+
+                    p.y += p.speed;
+                    p.x += p.speed * 0.04;
+                    if (p.y > h) {
+                        p.y = -p.length;
+                        p.x = Math.random() * w;
+                    }
+                });
+
+                if (weatherMode === 'thunderstorm' && Math.random() > 0.988) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                    ctx.fillRect(0, 0, w, h);
+                }
+            } else if (weatherMode === 'snow') {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.beginPath();
+                elements.forEach(p => {
+                    ctx.moveTo(p.x, p.y);
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2, true);
+
+                    p.y += p.speed;
+                    if (p.y > h) {
+                        p.y = -10;
+                        p.x = Math.random() * w;
+                    }
+                });
+                ctx.fill();
+            } else if (weatherMode === 'clouds') {
+                elements.forEach(p => {
+                    let gradient = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, p.radius);
+                    gradient.addColorStop(0, `rgba(255, 255, 255, ${p.opacity})`);
+                    gradient.addColorStop(0.8, `rgba(240, 245, 255, ${p.opacity * 0.45})`);
+                    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    p.x += p.speed;
+                    if (p.x - p.radius > w) {
+                        p.x = -p.radius;
+                        p.y = Math.random() * (h * 0.5);
+                    }
+                });
+            } else if (weatherMode === 'clear') {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+                elements.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    p.y -= p.speed;
+                    if (p.y < -10) {
+                        p.y = h + 10;
+                        p.x = Math.random() * w;
+                    }
+                });
+            }
+
+            requestAnimationFrame(animateWeather);
+        }
+
+        function updateWeatherEngine(conditionCode) {
+            let nextMode = 'clear';
+            const cond = conditionCode.toLowerCase();
+
+            if (cond.includes('thunderstorm')) nextMode = 'thunderstorm';
+            else if (cond.includes('rain') || cond.includes('drizzle')) nextMode = 'rain';
+            else if (cond.includes('snow')) nextMode = 'snow';
+            else if (cond.includes('cloud')) nextMode = 'clouds';
+            else nextMode = 'clear';
+
+            if (nextMode !== weatherMode) {
+                weatherMode = nextMode;
+                initWeatherElements();
+            }
+        }
+
+        function initClock() {
+            function update() {
+                let targetDate = new Date();
+                if (cityTimezoneOffset !== null) {
+                    const utc = targetDate.getTime() + (targetDate.getTimezoneOffset() * 60000);
+                    targetDate = new Date(utc + (cityTimezoneOffset * 1000));
+                }
+
+                let h = targetDate.getHours();
+                const minutes = String(targetDate.getMinutes()).padStart(2, '0');
+                const seconds = String(targetDate.getSeconds()).padStart(2, '0');
+                const timeStyleStr = getNepaliTimeStyle(targetDate.getHours());
+                h = h % 12 || 12;
+
+                document.getElementById('clock-hm').textContent = `${toNepaliDigits(String(h).padStart(2, '0'))}:${toNepaliDigits(minutes)}`;
+                document.getElementById('clock-style').textContent = timeStyleStr;
+                document.getElementById('clock-s').textContent = `:${toNepaliDigits(seconds)}`;
+
+                document.getElementById('date-nepali').textContent = getPreciseNepaliDate(targetDate);
+                document.getElementById('date-english').textContent = `${englishMonths[targetDate.getMonth()]} ${toNepaliDigits(targetDate.getDate())}, ${toNepaliDigits(targetDate.getFullYear())}`;
+                
+                document.getElementById('lat-lon').textContent = getTodayThithi();
+            }
+            setInterval(update, 1000);
+            update();
+        }
+
+        function locateAndFetch() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    pos => {
+                        fetchWeather(pos.coords.latitude, pos.coords.longitude);
+                    },
+                    err => {
+                        console.warn("स्थानीय प्रणाली त्रुटि, त्रिभुवन अन्तर्राष्ट्रिय विमानस्थलको स्थानान्तरण प्रयोग गरिँदैछ।");
+                        fallbackToTribhuvanAirport();
+                    },
+                    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+                );
+            } else {
+                fallbackToTribhuvanAirport();
+            }
+        }
+
+        function fallbackToTribhuvanAirport() {
+            fetchWeather(27.6965, 85.3592); 
+        }
+
+        async function fetchWeather(lat, lon) {
+            try {
+                const curRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`);
+                const forRes = await fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`);
+                const airRes = await fetch(`https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`);
+                
+                if (!curRes.ok || !forRes.ok) throw new Error(`डाटा प्रणालीबाट प्राप्त हुन सकेन।`);
+
+                const currentData = await curRes.json();
+                const forecastData = await forRes.json();
+                const airData = airRes.ok ? await airRes.json() : null;
+
+                if (lat === 27.6965 && lon === 85.3592) {
+                    currentData.name = "त्रिभुवन अन्तर्राष्ट्रिय विमानस्थल (काठमाडौं)";
+                }
+
+                renderDashboard(currentData, forecastData, airData);
+                
+                const loader = document.getElementById('loading');
+                if (loader) {
+                    loader.style.opacity = '0';
+                    setTimeout(() => loader.style.display = 'none', 500);
+                }
+            } catch (err) {
+                console.error("मौसम चक्र अपवाद:", err);
+                document.getElementById('loading-text').innerText = "पुनः प्रयास गरिँदैछ...";
+                setTimeout(locateAndFetch, 5000);
+            }
+        }
+
+        function formatTimeExact(unix, tzOffset) {
+            const d = new Date((unix + tzOffset) * 1000);
+            let h = d.getUTCHours();
+            let m = d.getUTCMinutes().toString().padStart(2, '0');
+            const timeStyleStr = getNepaliTimeStyle(d.getUTCHours());
+            h = h % 12 || 12;
+            return { full: `${toNepaliDigits(String(h).padStart(2,'0'))}:${toNepaliDigits(m)} ${timeStyleStr}` };
+        }
+
+        function renderDashboard(current, forecast, air) {
+            window.currentSunriseTime = current.sys.sunrise;
+            window.currentSunsetTime = current.sys.sunset;
+
+            updateWeatherEngine(current.weather[0].main);
+
+            document.getElementById('city-name').textContent = current.name;
+            cityTimezoneOffset = current.timezone;
+
+            const holidayMod = document.getElementById('holiday-module');
+            const futureHolidays = neHolidays.filter(h => h.date > new Date());
+            if (futureHolidays.length) {
+                const diffDays = Math.ceil((futureHolidays[0].date - new Date()) / (1000 * 60 * 60 * 24));
+                holidayMod.style.visibility = 'visible';
+                document.getElementById('holiday-title').textContent = futureHolidays[0].name;
+                document.getElementById('holiday-text').textContent = `अब मात्र ${toNepaliDigits(diffDays)} दिन बाँकी`;
+            } else {
+                holidayMod.style.visibility = 'hidden';
+            }
+
+            const dailyMap = {};
+            forecast.list.forEach(item => {
+                const dtLocal = new Date((item.dt + current.timezone) * 1000);
+                const dateKey = dtLocal.toISOString().split('T')[0];
+                if (!dailyMap[dateKey]) dailyMap[dateKey] = [];
+                dailyMap[dateKey].push(item);
+            });
+            
+            const sortedDates = Object.keys(dailyMap).sort();
+            while (sortedDates.length < 7) {
+                const lastDateObj = new Date(sortedDates[sortedDates.length - 1]);
+                lastDateObj.setDate(lastDateObj.getDate() + 1);
+                const newDateStr = lastDateObj.toISOString().split('T')[0];
+                dailyMap[newDateStr] = dailyMap[sortedDates[sortedDates.length - 1]]; 
+                sortedDates.push(newDateStr);
+            }
+            
+            document.getElementById('main-extremes').textContent = `महसुस हुन्छ ${toNepaliDigits(Math.round(current.main.feels_like))}°सी`;
+
+            const listDiv = document.getElementById('daily-list-container');
+            listDiv.innerHTML = '';
+            
+            sortedDates.slice(0, 7).forEach((dStr, idx) => {
+                const slots = dailyMap[dStr];
+                const maxT = Math.max(...slots.map(s => s.main.temp_max));
+                const ic = iconMap[slots[0].weather[0].icon] || 'fa-cloud';
+                let dayName = idx === 0 ? "आज" : nepaliDays[new Date(dStr).getDay()];
+
+                listDiv.innerHTML += `
+                    <div class="forecast-item">
+                        <div class="day">${dayName}</div>
+                        <i class="fa-solid ${ic}"></i>
+                        <div class="temp">${toNepaliDigits(Math.round(maxT))}°सी</div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('main-temp').textContent = toNepaliDigits(Math.round(current.main.temp));
+            document.getElementById('main-desc').textContent = weatherDescTranslations[current.weather[0].description] || current.weather[0].description;
+            
+            const mainCondIcon = document.getElementById('main-condition-icon');
+            mainCondIcon.className = `fa-solid ${iconMap[current.weather[0].icon] || 'fa-sun'} main-weather-icon`;
+
+            document.getElementById('val-wind').innerHTML = `${toNepaliDigits((current.wind.speed * 3.6).toFixed(1))} <span class="var-unit-inline">किमी/घण्टा</span>`;
+            document.getElementById('val-hum').textContent = `${toNepaliDigits(current.main.humidity)}%`;
+            
+            document.getElementById('val-sunrise').textContent = formatTimeExact(current.sys.sunrise, current.timezone).full;
+            document.getElementById('val-sunset').textContent = formatTimeExact(current.sys.sunset, current.timezone).full;
+
+            let aqi = 1;
+            if (air && air.list && air.list.length > 0) aqi = air.list[0].main.aqi;
+            const neAqiLevels = { 1: "१.०० (उत्कृष्ट)", 2: "२.०० (सन्तोषजनक)", 3: "३.०० (मध्यम)", 4: "४.०० (खराब)", 5: "५.०० (अति प्रदुषित)" };
+            document.getElementById('val-air').textContent = neAqiLevels[aqi] || "१.००";
+
+            const chanceOfRain = Math.round((forecast.list[0].pop || 0) * 100);
+            document.getElementById('val-rain').textContent = `${toNepaliDigits(chanceOfRain)}%`;
+        }
+
+        resizeCanvas();
+        initClock();
+        locateAndFetch();
+        animateWeather();
+        setInterval(locateAndFetch, 180000); 
+    </script>
+</body>
+</html>
